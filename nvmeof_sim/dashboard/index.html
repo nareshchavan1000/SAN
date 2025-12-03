@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NVMe-oF Storage Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1>🎯 NVMe-oF Storage Simulation Dashboard</h1>
+                <div class="header-stats">
+                    <span id="uptime">Uptime: 0s</span>
+                    <span id="refresh-rate">Refresh: 1000ms</span>
+                    <button id="toggle-realtime" class="btn-primary">Start Monitoring</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="dashboard-grid">
+            <!-- Row 1: Key Metrics Cards -->
+            <section class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-icon">📊</div>
+                    <div class="metric-content">
+                        <h3>Cache Hit Rate</h3>
+                        <div class="metric-value" id="cache-hit-rate">0%</div>
+                        <div class="metric-bar">
+                            <div class="metric-bar-fill" id="cache-hit-bar" style="width: 0%"></div>
+                        </div>
+                        <div class="metric-detail">Hits: <span id="cache-hits">0</span> | Misses: <span id="cache-misses">0</span></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">🔑</div>
+                    <div class="metric-content">
+                        <h3>Token Validations</h3>
+                        <div class="metric-value" id="token-validations">0</div>
+                        <div class="metric-detail">Mismatches: <span id="token-mismatches">0</span></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">🌸</div>
+                    <div class="metric-content">
+                        <h3>Bloom Filter</h3>
+                        <div class="metric-value" id="bloom-fp-rate">0%</div>
+                        <div class="metric-detail">Queries: <span id="bloom-queries">0</span> | FP: <span id="bloom-fp">0</span></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">⚙️</div>
+                    <div class="metric-content">
+                        <h3>Server Operations</h3>
+                        <div class="metric-value" id="server-ops">0</div>
+                        <div class="metric-detail">Writes: <span id="server-writes">0</span> | Deletes: <span id="server-deletes">0</span></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">📡</div>
+                    <div class="metric-content">
+                        <h3>Network Traffic</h3>
+                        <div class="metric-value" id="traffic-mb">0 MB</div>
+                        <div class="metric-detail">Total Bytes: <span id="traffic-bytes">0</span></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-icon">⏱️</div>
+                    <div class="metric-content">
+                        <h3>Avg Latency</h3>
+                        <div class="metric-value" id="avg-latency">0 µs</div>
+                        <div class="metric-detail">Validation: <span id="validation-latency">0</span> µs</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Row 2: Charts (Cache Hit Rate & Latency) -->
+            <section class="chart-row">
+                <div class="chart-card">
+                    <h3>Cache Hit Rate Trend</h3>
+                    <canvas id="cacheHitChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>Validation Latency (µs)</h3>
+                    <canvas id="latencyChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Row 3: Charts (Traffic & Operations) -->
+            <section class="chart-row">
+                <div class="chart-card">
+                    <h3>Network Traffic (KB)</h3>
+                    <canvas id="trafficChart"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h3>File Operations/sec</h3>
+                    <canvas id="operationsChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Row 4: Distribution Charts -->
+            <section class="chart-row">
+                <div class="chart-card-half">
+                    <h3>Cache Hit Distribution</h3>
+                    <canvas id="cacheDistributionChart"></canvas>
+                </div>
+
+                <div class="chart-card-half">
+                    <h3>Server Operations Distribution</h3>
+                    <canvas id="operationsDistributionChart"></canvas>
+                </div>
+
+                <div class="chart-card-half">
+                    <h3>Bloom Filter Performance</h3>
+                    <canvas id="bloomPerformanceChart"></canvas>
+                </div>
+
+                <div class="chart-card-half">
+                    <h3>System Health</h3>
+                    <canvas id="healthChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Row 5: Metadata & System Info -->
+            <section class="info-row">
+                <div class="info-card">
+                    <h3>📁 Metadata Status</h3>
+                    <div class="info-content">
+                        <div class="info-item">
+                            <span>Total Files:</span>
+                            <strong id="total-files">0</strong>
+                        </div>
+                        <div class="info-item">
+                            <span>Total Directories:</span>
+                            <strong id="total-dirs">0</strong>
+                        </div>
+                        <div class="info-item">
+                            <span>Metadata Size:</span>
+                            <strong id="metadata-size">0 B</strong>
+                        </div>
+                        <div class="info-item">
+                            <span>Per-File Metadata:</span>
+                            <strong id="per-file-metadata">0 B</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <h3>⚡ Performance Summary</h3>
+                    <div class="info-content">
+                        <div class="info-item">
+                            <span>File Reads:</span>
+                            <strong id="file-reads">0</strong>
+                        </div>
+                        <div class="info-item">
+                            <span>Directory Reads:</span>
+                            <strong id="directory-reads">0</strong>
+                        </div>
+                        <div class="info-item">
+                            <span>WORM Violations:</span>
+                            <strong id="worm-violations">0</strong>
+                        </div>
+                        <div class="info-item">
+                            <span>Network Latency:</span>
+                            <strong id="network-latency">0 µs</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <h3>📊 Data Export</h3>
+                    <div class="button-group">
+                        <button id="export-json" class="btn-secondary">Export JSON</button>
+                        <button id="export-csv" class="btn-secondary">Export CSV</button>
+                        <button id="reset-data" class="btn-warning">Reset Data</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>NVMe-oF Storage Simulation Dashboard | Real-time Monitoring & Analytics</p>
+            <div class="footer-links">
+                <a href="#" onclick="toggleDarkMode()">🌙 Dark Mode</a>
+                <a href="#" onclick="loadSampleData()">📊 Load Sample</a>
+                <a href="#" onclick="openHelp()">❓ Help</a>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Modal for JSON Display -->
+    <div id="jsonModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Exported Metrics (JSON)</h2>
+            <textarea id="jsonOutput" readonly></textarea>
+            <button class="btn-primary" onclick="copyToClipboard()">Copy to Clipboard</button>
+        </div>
+    </div>
+
+    <!-- Modal for CSV Display -->
+    <div id="csvModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Exported Metrics (CSV)</h2>
+            <textarea id="csvOutput" readonly></textarea>
+            <button class="btn-primary" onclick="copyToClipboard()">Copy to Clipboard</button>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
